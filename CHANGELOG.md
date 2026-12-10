@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+### Added
+
+- Added callback methods (`object`, `memberObject`, `array`, and `memberArray`) that
+  start the JSON structure, invoke the consumer callback with the writer, and end the
+  structure automatically
+- Added the `JsonStringWriter` class as a convenience to write JSON to a string
+- The `JsonWriter` class now provides the `getWriter` method to obtain the underlying `Writer`
+
+### Changed
+
+- The unit test methods are now package private rather than public in keeping with
+  modern JUnit best practice
+- Updated Gradle version
+- Updated dependency versions
+
 ## [2.2.0] - 2026-11-15
 
 ### Added

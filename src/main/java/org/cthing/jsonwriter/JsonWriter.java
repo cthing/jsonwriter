@@ -54,6 +54,16 @@ import org.jspecify.annotations.Nullable;
  * }
  * </pre>
  *
+ * <p>Writing the same object the `object` callback method:</p>
+ * <pre>
+ * final JsonWriter writer = new JsonWriter();
+ * writer.setPrettyPrint(true);
+ * writer.object(w -> w.member("foo", "bar")
+ *                     .member("joe", 12)
+ *                     .member("abc")
+ *                     .value(true));
+ * </pre>
+ *
  * <p>Two ways to create nested objects:</p>
  * <pre>
  * final JsonWriter writer = new JsonWriter();
@@ -81,6 +91,15 @@ import org.jspecify.annotations.Nullable;
  * }
  * </pre>
  *
+ * <p>Creating the same nested objects using callback methods:</p>
+ * <pre>
+ * final JsonWriter writer = new JsonWriter();
+ * writer.setPrettyPrint(true);
+ * writer.object(w -> w.member("abc")
+ *                     .object(w2 -> w2.member("def", "hello"))
+ *                     .memberObject("xyz", w -> w.member("hij", 23)));
+ * </pre>
+ *
  * <h3>Writing an Array</h3>
  *
  * <p>The following are examples of writing a JSON array.</p>
@@ -103,6 +122,15 @@ import org.jspecify.annotations.Nullable;
  *     12,
  *     true
  * ]
+ * </pre>
+ *
+ * <p>Writing the same array using the `array` callback method:</p>
+ * <pre>
+ * final JsonWriter writer = new JsonWriter();
+ * writer.setPrettyPrint(true);
+ * writer.array(w -> w.value("bar")
+ *                    .value(12)
+ *                    .value(true));
  * </pre>
  *
  * <p>Array with nested array and object:</p>
@@ -188,6 +216,15 @@ public class JsonWriter {
      */
     public void flush() throws IOException {
         this.out.flush();
+    }
+
+    /**
+     * Obtains the underlying {@link Writer}.
+     *
+     * @return Underlying {@link Writer}.
+     */
+    public Writer getWriter() {
+        return this.out;
     }
 
     /**
@@ -304,6 +341,27 @@ public class JsonWriter {
     }
 
     /**
+     * Writes a JSON object by invoking the specified consumer with this writer. This method is
+     * the equivalent of calling:
+     * <pre>
+     * startObject();
+     * member("member1", "value1");
+     * ...
+     * endObject();
+     * </pre>
+     *
+     * @param consumer Consumer invoked with this writer to populate the JSON object.
+     * @return This writer.
+     * @throws IOException if there was a problem writing the output.
+     */
+    public JsonWriter object(final JsonWriterConsumer consumer) throws IOException {
+        startObject();
+        consumer.accept(this);
+        endObject();
+        return this;
+    }
+
+    /**
      * Writes an empty JSON object.
      *
      * @return This writer.
@@ -347,6 +405,27 @@ public class JsonWriter {
         formatter(State.ARRAY_END);
         this.out.write(']');
         writeLastNewline();
+        return this;
+    }
+
+    /**
+     * Writes a JSON array by invoking the specified consumer with this writer. This method is
+     * the equivalent of calling:
+     * <pre>
+     * startArray();
+     * value("value1");
+     * ...
+     * endArray();
+     * </pre>
+     *
+     * @param consumer Consumer invoked with this writer to populate the JSON array.
+     * @return This writer.
+     * @throws IOException if there was a problem writing the output.
+     */
+    public JsonWriter array(final JsonWriterConsumer consumer) throws IOException {
+        startArray();
+        consumer.accept(this);
+        endArray();
         return this;
     }
 
@@ -491,6 +570,28 @@ public class JsonWriter {
     }
 
     /**
+     * Writes an object member with the specified name and whose value is an object populated by calling the
+     * specified consumer. This method is the equivalent of calling:
+     * <pre>
+     * memberStartObject("name");
+     * member("member1", "value1");
+     * ...
+     * endObject();
+     * </pre>
+     *
+     * @param name Name of the object member
+     * @param consumer Consumer invoked with this writer to populate the JSON object.
+     * @return This writer.
+     * @throws IOException if there was a problem writing the output.
+     */
+    public JsonWriter memberObject(final String name, final JsonWriterConsumer consumer) throws IOException {
+        memberStartObject(name);
+        consumer.accept(this);
+        endObject();
+        return this;
+    }
+
+    /**
      * Writes an object member with the specified name and whose value is the start of an array. Calling this
      * method is equivalent to calling:
      * <pre>
@@ -505,6 +606,28 @@ public class JsonWriter {
     public JsonWriter memberStartArray(final String name) throws IOException {
         member(name);
         startArray();
+        return this;
+    }
+
+    /**
+     * Writes an object member with the specified name and whose value is an array populated by calling the
+     * specified consumer. This method is the equivalent of calling:
+     * <pre>
+     * memberStartArray("name");
+     * value("value1");
+     * ...
+     * endArray();
+     * </pre>
+     *
+     * @param name Name of the object member
+     * @param consumer Consumer invoked with this writer to populate the JSON object.
+     * @return This writer.
+     * @throws IOException if there was a problem writing the output.
+     */
+    public JsonWriter memberArray(final String name, final JsonWriterConsumer consumer) throws IOException {
+        memberStartArray(name);
+        consumer.accept(this);
+        endArray();
         return this;
     }
 
@@ -724,7 +847,7 @@ public class JsonWriter {
      * @throws IOException if there was a problem writing the output.
      */
     private void writeValue(final boolean value) throws IOException {
-        this.out.write(value ? "true" : "false");
+        this.out.write(Boolean.toString(value));
     }
 
     /**

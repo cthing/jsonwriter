@@ -164,12 +164,14 @@ tasks {
     }
 }
 
-val sourceJar by tasks.registering(Jar::class) {
+val sourceJar = tasks.register<Jar>("sourceJar") {
+    description = "Creates source code JAR"
     from(project.sourceSets["main"].allSource)
     archiveClassifier = "sources"
 }
 
-val javadocJar by tasks.registering(Jar::class) {
+val javadocJar = tasks.register<Jar>("javadocJar") {
+    description = "Creates Javadoc JAR"
     from(tasks.getByName("javadoc"))
     archiveClassifier = "javadoc"
 }

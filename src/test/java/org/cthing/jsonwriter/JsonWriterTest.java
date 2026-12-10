@@ -16,10 +16,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.fasterxml.jackson.core.StreamReadFeature;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.core.StreamReadFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -39,19 +39,19 @@ public class JsonWriterTest {
     private JsonWriter jsonWriter;
 
     @BeforeEach
-    public void setup() {
+    void setup() {
         this.stringWriter = new StringWriter();
         this.jsonWriter = new JsonWriter(this.stringWriter);
     }
 
     @Test
-    public void testDefaults() {
+    void testDefaults() {
         assertThat(jsonWriter.isPrettyPrint()).isFalse();
         assertThat(jsonWriter.getIndent()).isEqualTo(4);
         assertThat(jsonWriter.isWriteNullMembers()).isFalse();
     }
 
-    public static Stream<Arguments> escapedNonAsciiProvider() {
+    static Stream<Arguments> escapedNonAsciiProvider() {
         return Stream.of(
                 arguments("", "\"\""),
                 arguments("   ", "\"   \""),
@@ -71,13 +71,13 @@ public class JsonWriterTest {
 
     @ParameterizedTest
     @MethodSource("escapedNonAsciiProvider")
-    public void testWriteEscapedStringNonAscii(final String input, final String output) throws IOException {
+    void testWriteEscapedStringNonAscii(final String input, final String output) throws IOException {
         jsonWriter.setEscapeNonAscii(true);
         jsonWriter.writeEscapedString(input);
         assertThat(stringWriter).hasToString(output);
     }
 
-    public static Stream<Arguments> escapedAsciiProvider() {
+    static Stream<Arguments> escapedAsciiProvider() {
         return Stream.of(
                 arguments("", "\"\""),
                 arguments("   ", "\"   \""),
@@ -97,7 +97,7 @@ public class JsonWriterTest {
 
     @ParameterizedTest
     @MethodSource("escapedAsciiProvider")
-    public void testWriteEscapedString(final String input, final String output) throws IOException {
+    void testWriteEscapedString(final String input, final String output) throws IOException {
         jsonWriter.writeEscapedString(input);
         assertThat(stringWriter).hasToString(output);
     }
@@ -105,8 +105,13 @@ public class JsonWriterTest {
     @Nested
     class NonPrettyPrint {
 
+        @BeforeEach
+        void setup() {
+            jsonWriter.setPrettyPrint(false);
+        }
+
         @Test
-        public void testEmptyObject1() throws IOException {
+        void testEmptyObject1() throws IOException {
             jsonWriter.startObject()
                       .endObject();
             assertThat(stringWriter.toString()).isEqualTo("{}");
@@ -114,14 +119,21 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testEmptyObject2() throws IOException {
+        void testEmptyObject2() throws IOException {
             jsonWriter.emptyObject();
             assertThat(stringWriter.toString()).isEqualTo("{}");
             validate();
         }
 
         @Test
-        public void testEmptyArray1() throws IOException {
+        void testEmptyObject3() throws IOException {
+            jsonWriter.object(w -> { });
+            assertThat(stringWriter.toString()).isEqualTo("{}");
+            validate();
+        }
+
+        @Test
+        void testEmptyArray1() throws IOException {
             jsonWriter.startArray()
                       .endArray();
             assertThat(stringWriter.toString()).isEqualTo("[]");
@@ -129,21 +141,28 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testEmptyArray2() throws IOException {
+        void testEmptyArray2() throws IOException {
             jsonWriter.emptyArray();
             assertThat(stringWriter.toString()).isEqualTo("[]");
             validate();
         }
 
         @Test
-        public void testSingleValue() throws IOException {
+        void testEmptyArray3() throws IOException {
+            jsonWriter.array(w -> { });
+            assertThat(stringWriter.toString()).isEqualTo("[]");
+            validate();
+        }
+
+        @Test
+        void testSingleValue() throws IOException {
             jsonWriter.value("Hello World");
             assertThat(stringWriter.toString()).isEqualTo("\"Hello World\"");
             validate();
         }
 
         @Test
-        public void testSimpleObject() throws IOException {
+        void testSimpleObject1() throws IOException {
             jsonWriter.startObject()
                       .member("m1", "v1")
                       .member("m2", 2L)
@@ -162,7 +181,24 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testSimpleArray() throws IOException {
+        void testSimpleObject2() throws IOException {
+            jsonWriter.object(writer -> writer.member("m1", "v1")
+                                              .member("m2", 2L)
+                                              .member("m3", 3)
+                                              .member("m4", (short)4)
+                                              .member("m5", (byte)5)
+                                              .member("m6", '6')
+                                              .member("m7", 7.0F)
+                                              .member("m8", 8.10)
+                                              .member("m9", true));
+            assertThat(stringWriter.toString())
+                    .isEqualTo("""
+                                {"m1":"v1","m2":2,"m3":3,"m4":4,"m5":5,"m6":"6","m7":7.0,"m8":8.1,"m9":true}""");
+            validate();
+        }
+
+        @Test
+        void testSimpleArray1() throws IOException {
             jsonWriter.startArray()
                       .value("v1")
                       .value(2L)
@@ -180,7 +216,23 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testComplexObject() throws IOException {
+        void testSimpleArray2() throws IOException {
+            jsonWriter.array(writer -> writer.value("v1")
+                                             .value(2L)
+                                             .value(3)
+                                             .value((short)4)
+                                             .value((byte)5)
+                                             .value('6')
+                                             .value(7.0F)
+                                             .value(8.10)
+                                             .value(true));
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                           ["v1",2,3,4,5,"6",7.0,8.1,true]""");
+            validate();
+        }
+
+        @Test
+        void testComplexObject1() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1", 1);
@@ -209,7 +261,24 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testComplexArray() throws IOException {
+        void testComplexObject2() throws IOException {
+            jsonWriter.object(writer -> writer.member("m1", 1)
+                                              .member("m2")
+                                              .object(w -> w.member("m3", "v3")
+                                                            .member("m4", "v4"))
+                                              .memberObject("m5", w -> w.member("m6", "v6")
+                                                                        .member("m7")
+                                                                        .array(w2 -> w2.value("a")
+                                                                                       .value("b"))));
+
+            assertThat(stringWriter.toString())
+                    .isEqualTo("""
+                                {"m1":1,"m2":{"m3":"v3","m4":"v4"},"m5":{"m6":"v6","m7":["a","b"]}}""");
+            validate();
+        }
+
+        @Test
+        void testComplexArray1() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.value(1);
@@ -232,7 +301,20 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testSkipNulls() throws IOException {
+        void testComplexArray2() throws IOException {
+            jsonWriter.array(writer -> writer.value(1)
+                                             .array(w -> w.value(2)
+                                                          .value("3"))
+                                             .object(w -> w.member("m1", "a")
+                                                           .member("m2", "b")));
+
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                           [1,[2,"3"],{"m1":"a","m2":"b"}]""");
+            validate();
+        }
+
+        @Test
+        void testSkipNulls() throws IOException {
             jsonWriter.setWriteNullMembers(false);
             jsonWriter.startObject()
                       .member("m1", "v1")
@@ -245,7 +327,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testIncludeNulls() throws IOException {
+        void testIncludeNulls() throws IOException {
             jsonWriter.setWriteNullMembers(true);
             jsonWriter.startObject();
             jsonWriter.member("m1", "v1");
@@ -261,9 +343,13 @@ public class JsonWriterTest {
     @Nested
     class PrettyPrint {
 
-        @Test
-        public void testEmptyObject1() throws IOException {
+        @BeforeEach
+        void setup() {
             jsonWriter.setPrettyPrint(true);
+        }
+
+        @Test
+        void testEmptyObject1() throws IOException {
             jsonWriter.startObject();
             jsonWriter.endObject();
             assertThat(stringWriter.toString()).isEqualTo("""
@@ -274,8 +360,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testEmptyObject2() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testEmptyObject2() throws IOException {
             jsonWriter.emptyObject();
             assertThat(stringWriter.toString()).isEqualTo("""
                                                            {
@@ -285,8 +370,17 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testEmptyArray1() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testEmptyObject3() throws IOException {
+            jsonWriter.object(w -> { });
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                           {
+                                                           }
+                                                           """);
+            validate();
+        }
+
+        @Test
+        void testEmptyArray1() throws IOException {
             jsonWriter.startArray();
             jsonWriter.endArray();
             assertThat(stringWriter.toString()).isEqualTo("""
@@ -297,8 +391,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testEmptyArray2() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testEmptyArray2() throws IOException {
             jsonWriter.emptyArray();
             assertThat(stringWriter.toString()).isEqualTo("""
                                                            [
@@ -308,16 +401,24 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testSingleValue() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testEmptyArray3() throws IOException {
+            jsonWriter.array(w -> { });
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                           [
+                                                           ]
+                                                           """);
+            validate();
+        }
+
+        @Test
+        void testSingleValue() throws IOException {
             jsonWriter.value("Hello World");
             assertThat(stringWriter.toString()).isEqualTo("\"Hello World\"\n");
             validate();
         }
 
         @Test
-        public void testSimpleObject() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testSimpleObject1() throws IOException {
             jsonWriter.startObject()
                       .member("m1", "v1")
                       .member("m2", 2L)
@@ -346,8 +447,34 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testSimpleArray() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testSimpleObject2() throws IOException {
+            jsonWriter.object(writer -> writer.member("m1", "v1")
+                                              .member("m2", 2L)
+                                              .member("m3", 3)
+                                              .member("m4", (short)4)
+                                              .member("m5", (byte)5)
+                                              .member("m6", '6')
+                                              .member("m7", 7.0F)
+                                              .member("m8", 8.10)
+                                              .member("m9", true));
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                          {
+                                                              "m1": "v1",
+                                                              "m2": 2,
+                                                              "m3": 3,
+                                                              "m4": 4,
+                                                              "m5": 5,
+                                                              "m6": "6",
+                                                              "m7": 7.0,
+                                                              "m8": 8.1,
+                                                              "m9": true
+                                                          }
+                                                          """);
+            validate();
+        }
+
+        @Test
+        void testSimpleArray1() throws IOException {
             jsonWriter.startArray();
             jsonWriter.value("v1");
             jsonWriter.value(2L);
@@ -376,8 +503,34 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testComplexObject() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testSimpleArray2() throws IOException {
+            jsonWriter.array(writer -> writer.value("v1")
+                                             .value(2L)
+                                             .value(3)
+                                             .value((short)4)
+                                             .value((byte)5)
+                                             .value('6')
+                                             .value(7.0F)
+                                             .value(8.10)
+                                             .value(true));
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                           [
+                                                               "v1",
+                                                               2,
+                                                               3,
+                                                               4,
+                                                               5,
+                                                               "6",
+                                                               7.0,
+                                                               8.1,
+                                                               true
+                                                           ]
+                                                           """);
+            validate();
+        }
+
+        @Test
+        void testComplexObject1() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1", 1);
@@ -418,8 +571,40 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testComplexArray() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testComplexObject2() throws IOException {
+            jsonWriter.object(writer -> writer.member("m1", 1)
+                                              .member("m2")
+                                              .object(w -> w.member("m3", "v3")
+                                                            .member("m4", "v4")
+                                              )
+                                              .memberObject("m5", w -> w.member("m6", "v6")
+                                                                        .memberArray("m7", w2 -> w2.value("a")
+                                                                                                   .value("b")
+                                                                        )
+                                              )
+            );
+
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                          {
+                                                              "m1": 1,
+                                                              "m2": {
+                                                                  "m3": "v3",
+                                                                  "m4": "v4"
+                                                              },
+                                                              "m5": {
+                                                                  "m6": "v6",
+                                                                  "m7": [
+                                                                      "a",
+                                                                      "b"
+                                                                  ]
+                                                              }
+                                                          }
+                                                          """);
+            validate();
+        }
+
+        @Test
+        void testComplexArray1() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.value(1);
@@ -453,8 +638,34 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testChangedIndent() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testComplexArray2() throws IOException {
+            jsonWriter.array(writer -> writer.value(1)
+                                             .array(w -> w.value(2)
+                                                          .value("3")
+                                             )
+                                             .object(w -> w.member("m1", "a")
+                                                           .member("m2", "b")
+                                             )
+            );
+
+            assertThat(stringWriter.toString()).isEqualTo("""
+                                                          [
+                                                              1,
+                                                              [
+                                                                  2,
+                                                                  "3"
+                                                              ],
+                                                              {
+                                                                  "m1": "a",
+                                                                  "m2": "b"
+                                                              }
+                                                          ]
+                                                          """);
+            validate();
+        }
+
+        @Test
+        void testChangedIndent() throws IOException {
             jsonWriter.setIndent(2);
             jsonWriter.startArray();
 
@@ -489,8 +700,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testSkipNulls() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testSkipNulls() throws IOException {
             jsonWriter.setWriteNullMembers(false);
             jsonWriter.startObject();
             jsonWriter.member("m1", "v1");
@@ -507,8 +717,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testIncludeNulls() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testIncludeNulls() throws IOException {
             jsonWriter.setWriteNullMembers(true);
             jsonWriter.startObject();
             jsonWriter.member("m1", "v1");
@@ -526,8 +735,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations1() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations1() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.value("a");
@@ -578,8 +786,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations2() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations2() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.startObject();
@@ -599,8 +806,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations3() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations3() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.startArray();
@@ -620,8 +826,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations4() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations4() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1");
@@ -645,8 +850,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations5() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations5() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.startObject();
@@ -669,8 +873,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations6() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations6() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1");
@@ -694,8 +897,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations7() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations7() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1");
@@ -720,8 +922,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations8() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations8() throws IOException {
             jsonWriter.startArray();
 
             jsonWriter.startArray();
@@ -744,8 +945,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations9() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations9() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1");
@@ -765,8 +965,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testCombinations10() throws IOException {
-            jsonWriter.setPrettyPrint(true);
+        void testCombinations10() throws IOException {
             jsonWriter.startObject();
 
             jsonWriter.member("m1");
@@ -791,12 +990,12 @@ public class JsonWriterTest {
     class BadCombinations {
 
         @Test
-        public void testNothingToMember() {
+        void testNothingToMember() {
             assertThatIllegalStateException().isThrownBy(() -> jsonWriter.member("m1", "v1"));
         }
 
         @Test
-        public void testObjectStartToValue() {
+        void testObjectStartToValue() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startObject();
                 jsonWriter.value("v1");
@@ -804,7 +1003,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testArrayStartToObjectEnd() {
+        void testArrayStartToObjectEnd() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startArray();
                 jsonWriter.endObject();
@@ -812,7 +1011,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testMemberToObjectStart() {
+        void testMemberToObjectStart() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startObject();
                 jsonWriter.member("m1", 1);
@@ -821,7 +1020,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testMemberNameToObjectEnd() {
+        void testMemberNameToObjectEnd() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startObject();
                 jsonWriter.member("m1");
@@ -830,7 +1029,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testStartArrayEndObject() {
+        void testStartArrayEndObject() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startArray();
                 jsonWriter.endObject();
@@ -838,7 +1037,7 @@ public class JsonWriterTest {
         }
 
         @Test
-        public void testStartObjectEndArray() {
+        void testStartObjectEndArray() {
             assertThatIllegalStateException().isThrownBy(() -> {
                 jsonWriter.startObject();
                 jsonWriter.endArray();
@@ -846,7 +1045,7 @@ public class JsonWriterTest {
         }
     }
 
-    public void validate() {
+    private void validate() {
         assertThatNoException().isThrownBy(() -> MAPPER.readTree(this.stringWriter.toString()));
     }
 }
