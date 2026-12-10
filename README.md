@@ -198,3 +198,14 @@ Perform the following steps to create a release.
 - Update the `CHANGELOG.md` with the changes in the release and prepare for next release changes
 - Update the `Usage` section in the `README.md` with the latest artifact release version
 - Commit these changes
+- In a browser, go to the [javadoc.io](https://javadoc.io/doc/org.cthing/jsonwriter/latest/org/cthing/jsonwriter/package-summary.html)
+- In the version dropdown at the top of the page, select `Upload more versions`
+- Press `Sync from Maven`
+- Check the box next to the newly released version
+- Press the button to uplaod the new release
+- Wait until the version is available
+- In a browser, go to the project on [GitHub](https://github.com/cthing/jsonwriter)
+- Right-click on the Javadoc badge and select `Copy image address`
+- In a terminal run `curl -X PURGE <image address>`
+- Refresh the browser using `Ctrl + Shift + R`
+- Verify latest version of the Javadoc is shown in the badge
