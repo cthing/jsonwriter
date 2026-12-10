@@ -30,7 +30,7 @@ plugins {
     alias(libs.plugins.versions)
 }
 
-version = ProjectVersion("2.3.0", BuildType.release)
+version = ProjectVersion("2.3.1", BuildType.snapshot)
 group = "org.cthing"
 description = "A library that writes JSON with or without pretty printing."
 

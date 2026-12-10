@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [unreleased]
 
+## [2.3.0] - 2026-12-09
+
 ### Added
 
 - Added callback methods (`object`, `memberObject`, `array`, and `memberArray`) that
@@ -49,7 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - First release
 
-[unreleased]: https://github.com/cthing/jsonwriter/compare/2.2.0...HEAD
+[unreleased]: https://github.com/cthing/jsonwriter/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/cthing/jsonwriter/releases/tag/2.3.0
 [2.2.0]: https://github.com/cthing/jsonwriter/releases/tag/2.2.0
 [2.1.0]: https://github.com/cthing/jsonwriter/releases/tag/2.1.0
 [2.0.0]: https://github.com/cthing/jsonwriter/releases/tag/2.0.0

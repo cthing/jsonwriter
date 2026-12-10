@@ -13,12 +13,12 @@ The library is available from [Maven Central](https://repo.maven.apache.org/mave
 <dependency>
   <groupId>org.cthing</groupId>
   <artifactId>jsonwriter</artifactId>
-  <version>2.2.0</version>
+  <version>2.3.0</version>
 </dependency>
 ```
 or the following Gradle dependency:
 ```kotlin
-implementation("org.cthing:jsonwriter:2.2.0")
+implementation("org.cthing:jsonwriter:2.3.0")
 ```
 
 ### Getting Started
@@ -50,6 +50,16 @@ JSON written:
 }
 ```
 
+Writing the same object the `object` callback method:
+```java
+final JsonWriter writer = new JsonWriter();
+writer.setPrettyPrint(true);
+writer.object(w -> w.member("foo", "bar")
+                    .member("joe", 12)
+                    .member("abc")
+                    .value(true));
+```
+
 Two ways to create nested objects:
 ```java
 final JsonWriter writer = new JsonWriter();
@@ -76,6 +86,15 @@ JSON written:
 }
 ```
 
+Writing the same nested objects using callback methods:
+```java
+final JsonWriter writer = new JsonWriter();
+writer.setPrettyPrint(true);
+writer.object(w -> w.member("abc")
+                    .object(w2 -> w2.member("def", "hello"))
+                    .memberObject("xyz", w -> w.member("hij", 23)));
+```
+
 ### Writing an Array
 The following are examples of writing a JSON array.
 
@@ -96,6 +115,15 @@ JSON written:
     12,
     true
 ]
+```
+
+Writing the same array using the `array` callback method:
+```java
+final JsonWriter writer = new JsonWriter();
+writer.setPrettyPrint(true);
+writer.array(w -> w.value("bar")
+                   .value(12)
+                   .value(true));
 ```
 
 Array with nested array and object:
